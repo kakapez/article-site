@@ -769,6 +769,7 @@ button {
 .essay-figure {
   margin: 24px 0;
   padding: 16px;
+  max-width: 100%;
   background: var(--bg-elevated);
   border: 1px solid var(--border-hairline);
   border-radius: 6px;
@@ -777,7 +778,29 @@ button {
 .essay-figure svg {
   display: block;
   width: 100%;
+  max-width: 100%;
   height: auto;
+}
+
+.essay-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.essay-prose img {
+  max-width: 100%;
+  height: auto;
+}
+
+.essay-figure figcaption {
+  max-width: 100%;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .math-inline {

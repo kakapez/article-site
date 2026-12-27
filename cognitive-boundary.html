@@ -1335,6 +1335,30 @@ button {
 
   let DATA = { config: {}, daily: null, cognitive: null };
 
+  // Daily split build: pdf_base64 ships in external daily-data-N.js shards
+  // (synchronous <script src> before this app) to keep each pushed file small.
+  // Merge chunk parts back into payload items before first render.
+  function mergeDailyChunks(data, chunks) {
+    if (!data || !data.daily || !Array.isArray(data.daily.items) || !Array.isArray(chunks)) {
+      return data;
+    }
+    const partsById = {};
+    chunks.forEach(function (entry) {
+      if (!entry || typeof entry.pdf_base64 !== "string") return;
+      const id = String(entry.id);
+      if (!partsById[id]) partsById[id] = [];
+      partsById[id].push({ part: entry.part || 0, pdf_base64: entry.pdf_base64 });
+    });
+    data.daily.items.forEach(function (item) {
+      const parts = partsById[String(item.id)];
+      if (parts && parts.length) {
+        parts.sort(function (a, b) { return a.part - b.part; });
+        item.pdf_base64 = parts.map(function (p) { return p.pdf_base64; }).join("");
+      }
+    });
+    return data;
+  }
+
   const CJK_SUPP_RE =
     /[\u2ea0\u2ec1\u2ec3\u2ec4\u2ec5\u2ec6\u2ec7\u2ec9\u2ecb\u2ed1\u2ed2\u2ed3\u2ed4\u2ed7\u2ed8\u2ed9\u2eda\u2edb\u2edc\u2edd\u2ee0\u2ee2\u2ee3\u2ee4\u2ee5\u2ee6\u2ee7\u2ee8\u2ee9\u2eea\u2eeb\u2eec\u2eed\u2eee\u2eef\u2ef0\u2ef1\u2ef2\u2ef3]/g;
   const CJK_SUPP_TABLE = {
@@ -2489,7 +2513,10 @@ button {
     if (!payloadEl) {
       return;
     }
-    DATA = JSON.parse(payloadEl.textContent);
+    DATA = mergeDailyChunks(
+      JSON.parse(payloadEl.textContent),
+      typeof window !== "undefined" ? window.__COBALT_DAILY_CHUNKS__ : null
+    );
     state.pageType = DATA.page_type || "unified";
     state.activeModule = state.pageType === "cognitive" ? "cognitive" : "daily";
     if (DATA.cognitive && DATA.cognitive.latest_id) {
@@ -2538,6 +2565,7 @@ button {
     selectCognitiveEssay: selectCognitiveEssay,
     toggleArchiveLedger: toggleArchiveLedger,
     normalizePdfCopyText: normalizePdfCopyText,
+    mergeDailyChunks: mergeDailyChunks,
   };
 
   if (document.readyState === "loading") {

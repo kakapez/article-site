@@ -557,6 +557,8 @@ button {
   white-space: pre;
   cursor: text;
   transform-origin: 0% 0%;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .textLayer span.markedContent {
@@ -1749,7 +1751,14 @@ button {
   }
 
   function normalizeTextLayerSpans(textLayerDiv) {
+    // Only leaf spans hold positioned text. span.markedContent parents wrap
+    // them; assigning textContent on a parent destroys the positioned leaf
+    // spans, flattening text to unpositioned nodes that cannot be selected
+    // where the glyphs are printed.
     qsa("span", textLayerDiv).forEach(function (sp) {
+      if (sp.children && sp.children.length > 0) {
+        return;
+      }
       if (sp.textContent) {
         sp.textContent = normalizeUnicodeCjk(sp.textContent);
       }
@@ -2573,6 +2582,7 @@ button {
     setPdfVisualMode: setPdfVisualMode,
     downloadCurrentPdf: downloadCurrentPdf,
     normalizePdfCopyText: normalizePdfCopyText,
+    normalizeTextLayerSpans: normalizeTextLayerSpans,
     mergeDailyChunks: mergeDailyChunks,
     favorites: {
       favoriteId, favoritePath, buildFavoriteRecord, indexEntry,
